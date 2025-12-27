@@ -1,0 +1,117 @@
+syntax = "proto3";
+
+package auraflow.traffic_control;
+
+// Traffic Control Service - gRPC definition
+service TrafficControlService {
+    // Update traffic light state
+    rpc UpdateTrafficLight (TrafficLightRequest) returns (TrafficLightResponse);
+    
+    // Get current state of intersection
+    rpc GetIntersectionState (IntersectionStateRequest) returns (IntersectionStateResponse);
+    
+    // Stream real-time traffic updates
+    rpc StreamTrafficUpdates (TrafficUpdateRequest) returns (stream TrafficUpdateResponse);
+    
+    // Emergency override (ambulance, fire truck)
+    rpc EmergencyOverride (EmergencyRequest) returns (EmergencyResponse);
+    
+    // Health check
+    rpc HealthCheck (HealthCheckRequest) returns (HealthCheckResponse);
+}
+
+// Traffic Light States
+enum LightState {
+    RED = 0;
+    YELLOW = 1;
+    GREEN = 2;
+    FLASHING_YELLOW = 3;
+    OFF = 4;
+}
+
+// Direction/Lane
+enum Direction {
+    NORTH = 0;
+    SOUTH = 1;
+    EAST = 2;
+    WEST = 3;
+}
+
+// Traffic Light Request
+message TrafficLightRequest {
+    string intersection_id = 1;
+    Direction direction = 2;
+    LightState state = 3;
+    int32 duration_seconds = 4;  // How long to keep this state
+    int64 timestamp = 5;
+}
+
+// Traffic Light Response
+message TrafficLightResponse {
+    bool success = 1;
+    string message = 2;
+    LightState current_state = 3;
+    int64 updated_at = 4;
+}
+
+// Intersection State Request
+message IntersectionStateRequest {
+    string intersection_id = 1;
+}
+
+// Vehicle Count per direction
+message VehicleCount {
+    Direction direction = 1;
+    int32 queue_length = 2;  // Number of stopped vehicles
+    int32 moving_count = 3;  // Number of moving vehicles
+    double average_speed = 4;  // km/h
+}
+
+// Intersection State Response
+message IntersectionStateResponse {
+    string intersection_id = 1;
+    repeated VehicleCount vehicle_counts = 2;
+    map<string, LightState> current_lights = 3;  // direction -> state
+    int64 timestamp = 4;
+    bool is_emergency_active = 5;
+}
+
+// Traffic Update Request
+message TrafficUpdateRequest {
+    string intersection_id = 1;
+}
+
+// Traffic Update Response (streamed)
+message TrafficUpdateResponse {
+    string intersection_id = 1;
+    repeated VehicleCount vehicle_counts = 2;
+    int64 timestamp = 3;
+}
+
+// Emergency Request (ambulance, fire truck, etc.)
+message EmergencyRequest {
+    string intersection_id = 1;
+    Direction approach_direction = 2;
+    string emergency_type = 3;  // "ambulance", "fire_truck", "police"
+    int32 priority = 4;  // 1-10, higher = more urgent
+}
+
+// Emergency Response
+message EmergencyResponse {
+    bool success = 1;
+    string message = 2;
+    LightState green_direction = 3;
+    int32 duration_seconds = 4;
+}
+
+// Health Check
+message HealthCheckRequest {
+    string service_name = 1;
+}
+
+message HealthCheckResponse {
+    bool healthy = 1;
+    string status = 2;
+    int64 timestamp = 3;
+}
+
